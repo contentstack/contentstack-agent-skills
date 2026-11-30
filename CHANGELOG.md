@@ -2,6 +2,19 @@
 
 All notable changes to the Contentstack agent skills bundle. Versions match the `version` field in every plugin manifest that declares one.
 
+## 0.4.3
+
+### New skills
+
+- `dx-sap-spartacus-import`: imports the CMS content of a running SAP Commerce Cloud (Spartacus / composable storefront) site into a Contentstack stack, in the model `@contentstack/contentstack-spartacus-connector` reads. It extracts pages, slots, components, navigation and images over SAP OCC, maps them onto the connector's starter-pack content types, seeds and publishes them, verifies the round trip, and can add locales such as `de-de`, `ja-jp` and `zh-cn`. It does a dry run first and has two approval gates: one for mapping unknown component types and one before anything is written. Re-running it updates entries in place (#38).
+  - Carousels use the SAP Commerce Cloud app's product picker by default, including on B2B powertools sites. A preflight checks that the installed connector renders the picker, and the import falls back to a plain SKU list when the picker can't be set up (#39).
+
+### Contributors
+
+Thanks to @vaishnavi-kedar-cstk for the SAP Spartacus import skill and its product picker (#38, #39), and to @sumitjain-cstk for the Studio MCP router and handoff fixes in 0.4.2 (#36).
+
+**Full changelog:** https://github.com/contentstack/contentstack-agent-skills/compare/v0.3.0...v0.4.3
+
 ## 0.4.2
 
 ### Changed skills
