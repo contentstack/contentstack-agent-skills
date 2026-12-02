@@ -25,6 +25,7 @@ Match the user's complaint against the most specific row. **Load only the matchi
 | Canvas is **blank** / shows the wrong page / "Component Loading Error" / iframe never finishes loading / "SDK Not Initialized" popup / preview entry won't update / authentication failed | **Canvas iframe**: the editor's render surface inside Studio | [`troubleshoot-canvas`](troubleshoot-canvas.md) |
 | Component **renders but the bound value is wrong, empty, or shows the literal path** (`{{entry.title}}`) / binding chip looks correct but rendered output is stale / Repeater iterates wrong field / Condition Block doesn't disambiguate | **Data binding**: the value resolution path | [`troubleshoot-data-binding`](troubleshoot-data-binding.md) |
 | **Live-site URL** resolves to the wrong composition / two templates match the same URL non-deterministically / `/blog/post-1` 404s on the visitor site / `*` wildcard pattern stopped matching / `:slug` comes back literal | **URL resolution**: pattern matching at the SDK level | [`troubleshoot-composition-resolution`](troubleshoot-composition-resolution.md) |
+| An **expired or copied preview link answers 500** (the URL has `hash` or `live_preview`) / `UPSTREAM_ERROR` with a 4xx on a preview request | **Preview code refused**: the preview host no longer accepts the link's code | [`configure-csr-vs-ssr`](configure-csr-vs-ssr.md#preview-link-not-accepted) |
 | **Server-side render fails**: "Attempted to call Page() from the server" / "Element type is invalid" / `useData()` warning / "is registered as lazy but hasn't been loaded yet" / "Component with type 'X' is not registered" from the server bundle / hydration mismatch around composition trees | **SSR / RSC**: server render path | [`troubleshoot-ssr-rendering`](troubleshoot-ssr-rendering.md) |
 | **Fresh install just done, does it actually work end-to-end?** ("I just ran install-studio, how do I verify it's wired?") / regression check ("worked yesterday, what broke?") | **Layered smoke test** (not symptom diagnosis) | [`verify-setup`](verify-setup.md) |
 
@@ -32,7 +33,7 @@ Match the user's complaint against the most specific row. **Load only the matchi
 
 Two paths:
 
-1. **Ask the user one clarifying question**: "Is the failure on the canvas inside Studio, on the live site, or during a build / SSR step?" That maps to canvas / URL resolution / SSR respectively. If the answer is "the value renders but is wrong", route to data binding.
+1. **Ask the user one clarifying question**: "Is the failure on the canvas inside Studio, on the live site, or during a build / SSR step?" That maps to canvas / URL resolution / SSR respectively. If the answer is "the value renders but is wrong", route to data binding. **Then end the turn.** No likely causes, no fixes, no "next steps" until they answer: a guessed cause anchors the user on one surface before you know which one failed, and the specialist's own checks are what find the cause.
 
 2. **Default to canvas-test pre-flight.** If the user is unsure where the failure is, [`troubleshoot-canvas`](troubleshoot-canvas.md) leads with a section-test pre-flight that rules out 80% of misdirections before reading any symptom row. Run that, then route based on what the pre-flight finds.
 
@@ -48,3 +49,4 @@ Skill succeeds when:
 - [ ] The user's symptom was matched to exactly ONE specialist row (no "load all five").
 - [ ] The specialist was invoked / linked.
 - [ ] If the symptom didn't match, a clarifying question was asked OR the canvas-test pre-flight was run.
+- [ ] A turn that asks the clarifying question lists no causes and proposes no fixes.

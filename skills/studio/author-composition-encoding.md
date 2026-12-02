@@ -10,7 +10,7 @@ Part of the API-authoring set. Start at [`author-composition-via-api`](author-co
 
 ## Never pass the compressed `ui` inline via a shell variable
 
-A large `zlib:<base64>` blob inlined into a `curl -d "..."` string is fragile: JSON quoting and escaping mistakes, argument-length limits and copy-paste truncation all corrupt the payload. A corrupted `ui` tree fails silently: `hasSpec: true`, SSR looks fine, but if a structural key such as `"children"` is wrong, every child slot resolves empty and the canvas renders blank with **no error anywhere**. Background colors still paint (from `responsiveStyles`), masking the bug until you inspect the raw HTML.
+A large `zlib:<base64>` blob inlined into a `curl -d "..."` string is fragile: JSON quoting and escaping mistakes, argument-length limits and copy-paste truncation all corrupt the payload. A corrupted `ui` tree fails silently: the fetch succeeds, SSR looks fine, but if a structural key such as `"children"` is wrong, every child slot resolves empty and the canvas renders blank with **no error anywhere**. Background colors still paint (from `responsiveStyles`), masking the bug until you inspect the raw HTML.
 
 Always build the payload in a file and POST with `-d @file`. Save the uncompressed tree as `ui.json` first, then:
 
@@ -42,9 +42,9 @@ The SDK's runtime renderer walks the composition node tree and throws on certain
 
 Before calling `POST /v3/.../entries` (or `PUT` on update), walk the inflated `ui` tree and assert:
 
-- [ ] **Every `slots[<slot_uid>]` value is a non-empty array**, no `{ "<uid>": [] }` entries. Either populate the slot with at least one node, OR remove the slot from the parent's `slots` object entirely. Two exceptions: a `section-slot` node keeps `slots: { "<its-own-uid>": [] }` until a template fills it, and the page-side `section-composition` node keeps an empty entry for each slot the template hasn't filled yet ([`author-composition-sections`](author-composition-sections.md) § `section-slot` node shape). Skip that shape in the check.
+- [ ] **Every `slots[<slot_uid>]` value is a non-empty array**, no `{ "<uid>": [] }` entries. Either populate the slot with at least one node, OR remove the slot from the parent's `slots` object entirely. No exceptions: a `section-slot` node carries `"slots": {}`, and a template's `section-composition` node has no key for a slot it hasn't filled ([`author-composition-sections`](author-composition-sections.md) § `section-slot` node shape). The Compositions API enforces this with `422 Empty slots crash the renderer.`
 - [ ] **No node references a removed descendant**: every uid mentioned in a parent's `slots` array maps to an actual node in the tree. (Common when refactoring: removing a node but leaving its uid in a parent's slot array.)
-- [ ] **Every Repeater has `metadata.mode: "preview"` AND a Condition Block child (for reference / modular block iteration).** Missing either silently renders zero iterations.
+- [ ] **Every Repeater has `metadata.mode: "preview"`, an item Box as its only child, and (for reference / modular block iteration) a Condition Block inside that Box** ([canonical list recipe](author-composition-repeater-recipes.md#canonical-list-recipe)). A missing Condition Block silently renders zero iterations.
 - [ ] **Every Section Slot inside the iteration has its child Section's node in place**. See `build-repeating-section` § Step 6.
 
 Cross-check matches the renderer-side symptom row in [`troubleshoot-canvas`](troubleshoot-canvas.md) (the "Whole composition renders blank or partially blank" row). The runtime crash should never reach the user. That's a Studio bug, but emitting a clean tree avoids it deterministically.
