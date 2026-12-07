@@ -201,7 +201,12 @@ Example request body:
 - In the metadata panel, **Suggest Tags with AI** and **Suggest Description with AI** generate suggestions. AI can also extract dominant colors, which powers color-based filtering. Suggestions can be wrong, so review them before saving.
 - AI features are plan-dependent. If **Space Settings > AI Settings** is missing, the plan does not include them.
 - **AI is off by default in each space.** Turn it on with **Space Settings > AI Settings > General > Enable AI operations in this space**. The Tags and Alt Text cards appear only when it is on.
-- What users see depends on three levels: if AI is not enabled for the organization, AI controls are hidden. If it is off for the space, they show a warning. If credits are low or used up, the Suggest buttons, the color filter and the upload banner show a warning, and uploads are saved without AI enrichment.
+- What users see depends on three levels:
+  - If AI is not enabled for the organization, AI controls are hidden.
+  - If AI is off for the space, the Suggest buttons show "...unavailable because AI analysis is disabled for this space. Contact your admin to enable it."
+  - If credits are used up, they show "You have run out of AI credits due to which we can't generate new ... for this asset. Contact your admin to add more credits." The upload banners read "We couldn't start the AI analysis because you've reached your credit limit." or "Some assets couldn't be analyzed by AI due to limited credits."
+- **Credit warnings depend on the version being viewed.** On a version that is already AI-enriched, Suggest description, tags and markup stay available whatever the credit balance. On a version that is not enriched yet, the warning appears only when the remaining credits cannot cover processing one image. A space or organization with AI off is unaffected by this rule.
+- Each file version has an AI status: **pending**, **processed** or **skipped**. AI enrichment belongs to the file, so **replacing a file resets the status to pending** and the new file is queued for processing again. Don't assume the old file's tags, description or markup suggestions carry over.
 - Each image needs enough credits at the time it is processed. Don't quote credit amounts; direct users to their account team.
 - API requests for AI features can return **Feature Not Enabled** (422) or **AI Availability Unknown** (503).
 - Find AI-processed assets with the `ai_enrichment` filter (`enriched` or `not_enriched`) in the search API, or with **AI Status** (AI Enriched, Not AI Enriched) in the asset filters. These depend on AI being enabled for the organization.
