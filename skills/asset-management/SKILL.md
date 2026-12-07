@@ -160,7 +160,7 @@ Example request body:
     ]
   },
   "limit": 50,
-  "spaces": [{ "space_uid": "<space_uid>" }]
+  "spaces": [{ "space_uid": "<space_uid>", "workspace": "main" }]
 }
 ```
 
