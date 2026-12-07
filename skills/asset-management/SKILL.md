@@ -1,6 +1,6 @@
 ---
 name: asset-management
-description: "Advise on Contentstack Assets, the standalone digital asset management (DAM) product: spaces and workspaces, folders, asset types and metadata, localization, saved views, filtering by user-defined fields, AI tags and alt text, duplicate management, versions, trash and restore, visual markups, and linking to CMS stacks. Use when a user asks about the Assets DAM, spaces, workspaces, duplicate sets, saved views or visual markups. Not for the CMS stack asset library; use cms-assets for that."
+description: "Advise on Contentstack Assets, the standalone digital asset management (DAM) product: spaces and workspaces, folders, asset types and metadata, localization, saved views, filtering by user-defined fields, AI tags and alt text, duplicate management, versions, trash and restore, visual markups, embedded metadata, bulk download, creating a locale from another asset, the image editor and Save as new asset, space-level AI settings, and linking to CMS stacks. Use when a user asks about the Assets DAM, spaces, workspaces, duplicate sets, saved views or visual markups. Not for the CMS stack asset library; use cms-assets for that."
 allowed-tools: Read Grep Glob
 ---
 
@@ -20,6 +20,11 @@ Advise on Contentstack Assets, the standalone DAM product (also called "Asset Ma
 - Asset privacy and access.
 - Upload limits, bulk actions and the Bulk Task Queue.
 - Browsing, filtering and sorting.
+- Embedded metadata (IPTC, XMP, EXIF) extraction, mapping and stripping.
+- Downloading many assets as one ZIP.
+- Creating a locale from another asset.
+- Image Editor and Save as new asset.
+- Turning AI on or off for a space, and AI credit warnings.
 - Using Assets with a CMS stack.
 
 Use another skill for:
@@ -37,7 +42,7 @@ Confirm which product the user means (Assets space or CMS stack library), then f
 ## Instructions
 
 1. Confirm the user means the Assets DAM, not the CMS asset library.
-2. Identify the topic: structure, metadata, search, privacy, uploads and bulk actions, AI, duplicates, versions, trash, markups, or CMS integration.
+2. Identify the topic: structure, metadata, search, privacy, uploads and bulk actions, AI, duplicates, versions, image editing, trash, markups, embedded metadata, or CMS integration.
    Many features and limits depend on the organization's plan. Present numbers as defaults and say that the plan may change them.
 3. Answer with documented behavior using the product's terminology: space, workspace, main workspace, asset type, system metadata, user-defined metadata, duplicate set, visual markup.
 4. Flag limits and irreversible actions.
@@ -97,6 +102,14 @@ Assets has two levels of access: **product roles** at the organization level and
 - User-defined fields exist only in the Assets (DAM) product. The CMS stack asset library and its Management API don't read or update them, so direct any request to read or write custom metadata from code to the Assets (DAM) API. See the Assets API reference at https://www.contentstack.com/docs/developers/apis/assets-api for the current endpoints.
 - **Filters and saved views:** User-defined fields can be used as filters when browsing assets, so well-modeled fields make the library searchable. A filter combination can be saved as a **saved view** and reused later instead of rebuilding the filters each time. Advise modeling fields with filtering in mind, for example a select field for usage rights or a single line field for campaign.
 
+### Embedded metadata (beta)
+
+- Plan-dependent beta. Assets reads metadata inside files on upload: IPTC, XMP and EXIF from images, document properties from PDFs and container metadata from video. Values appear read-only in the **Embedded metadata** section on the asset details page.
+- **Auto-mapping** copies embedded values into single line text fields of an asset type. A source is written as `Group:Tag`. The default limit is 10 mappings per asset type (plan-dependent). Only space owners and admins can configure it, and it applies to **new uploads only**.
+- **Strip on delivery** removes the chosen embedded fields from delivered files (JPEG, PNG, WebP, GIF). The stored original is unchanged. Changing the setting purges delivered copies across the space, so warn before changing it.
+- Embedded values are kept out of webhooks and audit logs.
+- Not confirmed: search or filter by embedded values, customers re-extracting existing assets, and mapping PDF or video properties. Say these aren't documented and link to the docs.
+
 ### Localization
 
 - Assets supports localized asset versions within a space.
@@ -104,6 +117,14 @@ Assets has two levels of access: **product roles** at the organization level and
   1. Add the language in **Settings > Languages** (product level; language name up to 50 characters).
   2. Add it to each workspace that needs it: **Space Settings > Workspaces >** pick the workspace **> Manage Locales**.
 - Locales are enabled per workspace, so a language added in product settings does not appear in a workspace until it is added there.
+- **Create a locale from another asset** (API only, no UI start point): the source asset's latest version becomes a locale of a target asset, without re-uploading.
+  - Single: `POST /api/spaces/{space_uid}/assets/{asset_uid}/localize-from` with body `{ "locale": "<code>", "source_asset_uid": "<uid>" }`.
+  - Bulk: `POST /api/spaces/{space_uid}/assets/bulk/localize-from` with body `{ "items": [{ "asset_uid": "<uid>", "locale": "<code>", "source_asset_uid": "<uid>" }] }`. It accepts 1 to 100 items by default (plan-dependent) and returns `202` with a `job_id`. Track it in the **Bulk Task Queue** as "Bulk Localize from Asset".
+  - Bulk rules: an (asset, locale) pair cannot repeat, but several targets can share one source. Permissions are checked per item, so one failed item does not stop the others. All items run in the request's space and workspace.
+  - Rules for both: same space and same asset type; the locale is enabled in the workspace, is not the master locale, and does not already exist on the target; the source is a different asset.
+  - The source asset is not changed. Only its latest version is used. The new locale's publish details and permanent URL slug start empty, and the source asset is recorded on the new locale.
+  - Needs edit permission on the target, access to the locale and read access on the source. Single and bulk are separate plan features, so one can be on without the other.
+  - Failures return a specific error code (for example locale already exists, asset type mismatch, bulk limit exceeded, duplicate target). Report the code and message.
 
 ### Searching assets and filtering by user-defined fields
 
@@ -120,7 +141,7 @@ Use the Assets API search endpoint. Full reference: https://www.contentstack.com
   - `$regex` is **rejected**. Use `$contains` for partial text matches.
 - **User-defined fields:** reference them as `user_defined_fields.<field_uid>`, or `user_defined_fields.<group_uid>.<field_uid>` for a field inside a group. Number and date fields work with the range operators.
 - **Sorting:** add `"asc": "<field>"` or `"desc": "<field>"` to the body.
-- **Other filters:** `asset_access_filter` (`private` or `public`), `ai_enrichment` (`enriched` or `not_enriched`; API only, not yet available as a UI filter), `include_user_details`.
+- **Other filters:** `asset_access_filter` (`private` or `public`), `ai_enrichment` (`enriched` or `not_enriched`; also available as the **AI Status** filter in the UI), `include_user_details`.
 - **Scope and paging:** `spaces` limits the search and is a plain array of space UIDs. Use `limit` (1–100) and `skip` for paging, and `fields` to trim the response. Results stop at 10,000 matches, so narrow the query rather than paging further.
 - Deleted items are excluded unless `include_deleted_items` or `filter_only_deleted_items` is set.
 
@@ -145,14 +166,24 @@ Example request body:
 
 - Configured in **Space Settings > Security** (plan-dependent; the tab is hidden if the plan does not include it).
 - Set the space default to **Public** or **Restricted**. Turn on **Asset access modifications** to let editors override the default per asset with **Manage Access** on the asset.
-- When changing the space default, choose whether to keep existing asset-level settings or overwrite all of them.
+- **Update All vs Update Defaults Only:** when changing the space default, Update All also overwrites every asset's own setting. Update Defaults Only changes only assets that follow the default. Overwriting can break existing public links, so confirm before recommending it.
 - Warn before making assets restricted: they then require an access token, and **existing public links stop working, including links shared outside the organization**. Check where URLs are embedded first.
 - Search can filter by access with `asset_access_filter`.
+- On an asset, **Manage Access** sets Public or Restricted, and the badge tooltip shows "Asset is in public mode" or "Asset is in restricted mode". The Asset Privacy filter finds assets by their effective access. A privacy-only change does not create a new version.
+- **Open asset in new tab** works for restricted assets. **Copy URL** and **Copy Permanent URL** copy the stored URL unchanged and do not add an access token.
+- Not available: per-asset expiry dates, signed URLs, password-protected assets, changing access in bulk from the listing, and private-by-default for new spaces. Say so rather than suggesting workarounds.
+- Don't describe how tokens are passed to fetch a restricted file. It isn't documented here.
 
 ### Upload, bulk actions and the Bulk Task Queue
 
 - Upload with **+ New > Upload File**. Only local files are supported (no upload from URL). In the UI, each file can be up to 1.5 GB and up to 1000 files can be uploaded at once. The API takes one file per request. Replacing a file accepts exactly one file.
-- Bulk actions on selected assets: **Move To** and **Delete**. Bulk delete is limited to 100 items by default (plan-dependent), so larger deletions must be split into batches.
+- Bulk actions on selected assets: **Move To**, **Delete** and **Download**. Bulk delete is limited to 100 items by default (plan-dependent).
+- **Bulk Download** (plan-dependent): select two or more assets in one space and choose **Download** to get one ZIP.
+  - Defaults: up to 100 assets and 1 GB per download, never above 250 assets. Over the limit the user sees **Action Limit Reached**; advise downloading in batches.
+  - The ZIP is built in the background. A downloads popup shows Queued, then In progress, and the ZIP downloads automatically when ready. If the popup is closed, the job is tracked in the **Bulk Task Queue**.
+  - Assets the user cannot read, and assets still being scanned or quarantined, are left out silently. If a ZIP has fewer files than selected, compare it with the selection.
+  - The ZIP is named `cs-assets-download-<UTC_timestamp>.zip`. Files sit flat in it. Duplicate names get " (2)", " (3)". When several locales of one asset are selected, the locale is added before the extension.
+  - There is no public API for bulk download yet. Don't suggest scripting it.
 - Bulk jobs run asynchronously. Track them in **Space Settings > Bulk Task Queue** (or **Settings > Bulk Task Queue** at product level).
 
 ### Browsing, filtering and sorting
@@ -168,6 +199,11 @@ Example request body:
 
 - In the metadata panel, **Suggest Tags with AI** and **Suggest Description with AI** generate suggestions. AI can also extract dominant colors, which powers color-based filtering. Suggestions can be wrong, so review them before saving.
 - AI features are plan-dependent. If **Space Settings > AI Settings** is missing, the plan does not include them.
+- **AI is off by default in each space.** Turn it on with **Space Settings > AI Settings > General > Enable AI operations in this space**. The Tags and Alt Text cards appear only when it is on.
+- What users see depends on three levels: if AI is not enabled for the organization, AI controls are hidden. If it is off for the space, they show a warning. If credits are low or used up, the Suggest buttons, the color filter and the upload banner show a warning, and uploads are saved without AI enrichment.
+- Each image needs enough credits at the time it is processed. Don't quote credit amounts; direct users to their account team.
+- API requests for AI features can return **Feature Not Enabled** (422) or **AI Availability Unknown** (503).
+- Find AI-processed assets with the `ai_enrichment` filter (`enriched` or `not_enriched`) in the search API, or with **AI Status** (AI Enriched, Not AI Enriched) in the asset filters. These depend on AI being enabled for the organization.
 - **Auto-populate at upload** is configured in Space Settings > AI Settings. Enable the AI Tags and Alt Text toggles, set Advanced Properties, and click Save Properties.
   - Applies to images and to new uploads only. Existing assets are not enriched, and replacing a file does not trigger it.
   - Values are written into version 1. No extra version is created, nothing waits for review, and uploads are not slowed down.
@@ -197,6 +233,17 @@ Example request body:
 - To restore an earlier version, select it in the version selector and click **Save Asset**. It becomes the latest version, and the older versions stay in history.
 - Only users with edit permission can rename or restore. Others can view history.
 - Do not mix this with the CMS asset library's History > View flow. They are different products.
+
+### Image Editor and Save as new asset
+
+- **Open image editor** on an image's details page (plan-dependent). Tools: resize (fit, fill, stretch), crop, rotate and flip, adjustments (exposure, contrast, saturation, highlights, shadows, temperature, tint), and text, shape and image overlays. Images only.
+- The **Save** menu has two options:
+  - **Save** keeps the edit as a new version of the same asset.
+  - **Save as new asset** asks for a required title (default "<source title> Copy") and creates a separate asset in the same space, workspace and folder, with the same asset type. The original and its versions are unchanged.
+- The new asset is created in the background, so it can take a moment to appear. A toast links to it.
+- If the workspace has reached its asset limit the save fails with a message, and the user's edits stay in the editor.
+- The option is enabled once the editor has edits. Whether every edit type enables it isn't confirmed, so don't promise it.
+- The user needs permission to create assets.
 
 ### Trash and restore
 
