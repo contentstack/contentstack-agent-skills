@@ -133,7 +133,7 @@ Assets has two levels of access: **product roles** at the organization level and
 
 Use the Assets API search endpoint. Full reference: https://www.contentstack.com/docs/developers/apis/assets-api/search
 
-- **Endpoint:** `POST <host>/api/{object_type}/search`. `object_type` is required. Folders are not searchable here.
+- **Endpoint:** `POST <host>/api/{object_type}/search`. The `{object_type}` path segment is required and must be the **plural** form: `assets` (use this for assets), `spaces`, `fields`, `asset_types`, `workspaces` or `external_links`. Don't also send `object_type` in the body: the body field uses different, singular spellings (`asset`, `assetType`, `workSpace`) and is overwritten by the path value, so a mismatched pair gives "Invalid object type" or a payload validation error. Folders are not searchable here.
 - **Host by region:** use the base URL for your region from the [Assets API overview](https://www.contentstack.com/docs/developers/apis/assets-api): AWS NA (`am-api.contentstack.com`), AWS EU (`eu-am-api.contentstack.com`), Azure NA (`azure-na-am-api.contentstack.com`) or GCP NA (`gcp-na-am-api.contentstack.com`).
 - **Headers:** send either `authorization: Bearer <OAuth access token>` or `authtoken` (your Contentstack authtoken). A management token is not accepted. `x-cs-api-version` is required (default `4`). With `authtoken`, `organization_uid` is also required. Read tokens from environment variables.
 - **Text search:** `search_text`, `search_field` and `search_terms_operator` (`and` or `or`). `search_field` accepts only `all`, `title`, `name`, `url` or `category`, so it cannot target user-defined fields.
@@ -146,7 +146,7 @@ Use the Assets API search endpoint. Full reference: https://www.contentstack.com
 - **Sorting:** add `"asc": "<field>"` or `"desc": "<field>"` to the body.
 - **Other filters:** `asset_access_filter` (`private` or `public`), `ai_enrichment` (`enriched` or `not_enriched`; also available as the **AI Status** filter in the UI), `include_user_details`.
 - **Embedded metadata:** values read from files (IPTC, XMP, EXIF) are matched by free-text `search_text`, and a quoted phrase matches a value exactly. There is no field-level filter such as "Artist equals X". To include the values in results, add `embedded_metadata` to the search request's `fields`. See Embedded metadata.
-- **Scope and paging:** `spaces` limits the search and is an array of objects, `[{ "space_uid": "<uid>", "workspace": "<workspace_uid>" }]` (`workspace` is optional). A plain array of UID strings is rejected with 422 ("spaces.0: each value in nested property spaces must be either object or array"). Use `limit` (1–100) and `skip` for paging, and `fields` to trim the response. Results stop at 10,000 matches, so narrow the query rather than paging further.
+- **Scope and paging:** `spaces` limits the search and is an array of objects, `[{ "space_uid": "<uid>", "workspace": "<workspace_uid>" }]` (`workspace` is required in practice: leave it out and the request fails with "workspace must be a string". Use `main` for the default workspace). A plain array of UID strings is rejected with 422 ("spaces.0: each value in nested property spaces must be either object or array"). Use `limit` (1–100) and `skip` for paging, and `fields` to trim the response. Results stop at 10,000 matches, so narrow the query rather than paging further.
 - Deleted items are excluded unless `include_deleted_items` or `filter_only_deleted_items` is set.
 
 Example request body:
