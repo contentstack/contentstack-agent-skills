@@ -84,7 +84,7 @@ Assets has two levels of access: **product roles** at the organization level and
 
 **Space roles**
 
-- Access is governed per space in **Space Settings > Users & Roles**. Settings tabs (General, Users & Roles, Workspaces, Trash, Bulk Task Queue, Security, AI Settings) appear only if the user's role grants access to them.
+- Access is governed per space in **Space Settings > Users & Roles**. Settings tabs (General, Users & Roles, Workspaces, Trash, Bulk Task Queue, Security, AI Settings, Embedded Metadata) appear only if the user's role grants access to them.
 - Predefined roles: **Space Admin**, **Asset Developer** and **Asset Manager**. Predefined roles cannot be deleted.
 - Custom roles grant read, create, update and delete per module (workspaces, locales, assets, folders), scoped to specific items or to all of them. Role names must be unique.
 - Users cannot change their own roles or the space owner's roles.
@@ -105,8 +105,9 @@ Assets has two levels of access: **product roles** at the organization level and
 ### Embedded metadata (beta)
 
 - Plan-dependent beta. Assets reads metadata inside files on upload: IPTC, XMP and EXIF from images, document properties from PDFs and container metadata from video. Values appear read-only in the **Embedded metadata** section on the asset details page.
-- **Auto-mapping** copies embedded values into single line text fields of an asset type. A source is written as `Group:Tag`. The default limit is 10 mappings per asset type (plan-dependent). Only space owners and admins can configure it, and it applies to **new uploads only**.
-- **Strip on delivery** removes the chosen embedded fields from delivered files (JPEG, PNG, WebP, GIF). The stored original is unchanged. Changing the setting purges delivered copies across the space, so warn before changing it.
+- Settings are in **Space Settings > Embedded Metadata**, with three parts: **Strip metadata on delivery**, **Auto Mapping** and **Mappings**. Users with view-only access see a banner: only a Space Owner or Space Admin can change these settings.
+- **Auto Mapping** (turn on "Enable auto-mapping of embedded metadata in this space") writes properties read from newly uploaded assets into the single line text fields you map under **Mappings** (**New Mapping**: asset type, field, sources). A source is written as `Group:Tag`. It only fills fields that are empty. The default limit is 10 mappings per asset type (plan-dependent). The product warns that mapping may not be consistent across all assets, so tell users not to rely on it for critical metadata yet.
+- **Strip metadata on delivery** removes EXIF, XMP, IPTC and comment metadata from delivered JPEG, PNG, WebP and GIF files. Stored originals keep their metadata. Changing the setting purges delivered copies across the whole space, so warn before changing it.
 - Embedded values are kept out of webhooks and audit logs.
 - Not confirmed: search or filter by embedded values, customers re-extracting existing assets, and mapping PDF or video properties. Say these aren't documented and link to the docs.
 
@@ -165,8 +166,8 @@ Example request body:
 ### Asset privacy
 
 - Configured in **Space Settings > Security** (plan-dependent; the tab is hidden if the plan does not include it).
-- Set the space default to **Public** or **Restricted**. Turn on **Asset access modifications** to let editors override the default per asset with **Manage Access** on the asset.
-- **Update All vs Update Defaults Only:** when changing the space default, Update All also overwrites every asset's own setting. Update Defaults Only changes only assets that follow the default. Overwriting can break existing public links, so confirm before recommending it.
+- Set the space default to **Public** or **Restricted**. Turn on **Asset-level access modification** to let editors override the default per asset with **Manage Access** on the asset.
+- When changing the default (**Update Default Access Control**), the dialog offers two buttons. **Set Public as Default** or **Set Restricted as Default** changes only assets that follow the default; assets with their own setting stay as they are. **Make All Public** or **Make All Restricted** also changes those assets, and making restricted breaks their public URLs. Confirm before recommending the second option.
 - Warn before making assets restricted: they then require an access token, and **existing public links stop working, including links shared outside the organization**. Check where URLs are embedded first.
 - Search can filter by access with `asset_access_filter`.
 - On an asset, **Manage Access** sets Public or Restricted, and the badge tooltip shows "Asset is in public mode" or "Asset is in restricted mode". The Asset Privacy filter finds assets by their effective access. A privacy-only change does not create a new version.
@@ -236,13 +237,14 @@ Example request body:
 
 ### Image Editor and Save as new asset
 
-- **Open image editor** on an image's details page (plan-dependent). Tools: resize (fit, fill, stretch), crop (including free hand), rotate and flip, adjustments (exposure, contrast, saturation, highlights, shadows, temperature, tint), and overlays. Images only. Undo and redo cover up to the last 20 steps.
+- **Open image editor** on an image's details page (plan-dependent). The editor currently supports **overlays** only: text, shapes and images placed on top of the image. Images only. Undo and redo cover up to the last 20 steps.
+- It does not yet edit the whole image. There is no whole-image crop, resize, rotate, flip, brightness or color adjustment. Resize, rotate and flip, scale, crop and adjustments exist only as properties of an individual overlay. Don't tell users the editor can crop or resize the base image.
 - The **Save** menu has two options:
   - **Save** keeps the edit as a new version of the same asset.
   - **Save as new asset** asks for a required title (default "<source title> Copy") and creates a separate asset in the same space, workspace and folder, with the same asset type. The original and its versions are unchanged.
 - The new asset is created in the background, so it can take a moment to appear. A toast links to it.
 - If the workspace has reached its asset limit the save fails with a message, and the user's edits stay in the editor.
-- The option is enabled once the editor has edits. Whether every edit type enables it isn't confirmed, so don't promise it.
+- **Save as new asset** is enabled once the image has at least one overlay, because overlays are the only edits the editor supports.
 - The user needs permission to create assets.
 
 **Overlays**
@@ -255,7 +257,7 @@ Example request body:
 - Stacking order: drag an overlay in the list, or right-click it on the canvas for **Bring Forward**, **Send Backward**, **Duplicate** or **Delete**.
 - **Delete All** removes every overlay after a confirmation ("Delete All Overlays").
 - Invalid values (for example opacity outside 0 to 100) show an inline message and block the save until fixed.
-- Not available: a Polygon shape, other file types, and any documented limit on the number of overlays.
+- Not available: a Polygon shape, editing other file types, whole-image editing tools, and any documented limit on the number of overlays.
 
 ### Trash and restore
 
