@@ -146,7 +146,7 @@ Use the Assets API search endpoint. Full reference: https://www.contentstack.com
 - **Sorting:** add `"asc": "<field>"` or `"desc": "<field>"` to the body.
 - **Other filters:** `asset_access_filter` (`private` or `public`), `ai_enrichment` (`enriched` or `not_enriched`; also available as the **AI Status** filter in the UI), `include_user_details`.
 - **Embedded metadata:** values read from files (IPTC, XMP, EXIF) are matched by free-text `search_text`, and a quoted phrase matches a value exactly. There is no field-level filter such as "Artist equals X". To include the values in results, add `embedded_metadata` to the search request's `fields`. See Embedded metadata.
-- **Scope and paging:** `spaces` limits the search and is a plain array of space UIDs. Use `limit` (1–100) and `skip` for paging, and `fields` to trim the response. Results stop at 10,000 matches, so narrow the query rather than paging further.
+- **Scope and paging:** `spaces` limits the search and is an array of objects, `[{ "space_uid": "<uid>", "workspace": "<workspace_uid>" }]` (`workspace` is optional). A plain array of UID strings is rejected with 422 ("spaces.0: each value in nested property spaces must be either object or array"). Use `limit` (1–100) and `skip` for paging, and `fields` to trim the response. Results stop at 10,000 matches, so narrow the query rather than paging further.
 - Deleted items are excluded unless `include_deleted_items` or `filter_only_deleted_items` is set.
 
 Example request body:
@@ -160,7 +160,7 @@ Example request body:
     ]
   },
   "limit": 50,
-  "spaces": ["<space_uid>"]
+  "spaces": [{ "space_uid": "<space_uid>" }]
 }
 ```
 
