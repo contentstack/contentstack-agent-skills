@@ -236,7 +236,7 @@ Example request body:
 
 ### Image Editor and Save as new asset
 
-- **Open image editor** on an image's details page (plan-dependent). Tools: resize (fit, fill, stretch), crop, rotate and flip, adjustments (exposure, contrast, saturation, highlights, shadows, temperature, tint), and text, shape and image overlays. Images only.
+- **Open image editor** on an image's details page (plan-dependent). Tools: resize (fit, fill, stretch), crop (including free hand), rotate and flip, adjustments (exposure, contrast, saturation, highlights, shadows, temperature, tint), and overlays. Images only. Undo and redo cover up to the last 20 steps.
 - The **Save** menu has two options:
   - **Save** keeps the edit as a new version of the same asset.
   - **Save as new asset** asks for a required title (default "<source title> Copy") and creates a separate asset in the same space, workspace and folder, with the same asset type. The original and its versions are unchanged.
@@ -244,6 +244,18 @@ Example request body:
 - If the workspace has reached its asset limit the save fails with a message, and the user's edits stay in the editor.
 - The option is enabled once the editor has edits. Whether every edit type enables it isn't confirmed, so don't promise it.
 - The user needs permission to create assets.
+
+**Overlays**
+
+- Overlays are layers added on top of the image. Open the **Overlays** panel and use the add menu to insert one: **Text**, **Shape** (Rectangle or Circle) or **Image**. The list can be searched with "Search for overlay".
+- **Text overlay:** type the text in **Input Text**. Pasted text is plain text, so formatting is dropped. **Style** sets font (Inter, Helvetica, Arial, Times New Roman, Georgia, Courier New, Monaco), weight (Light to Black), size (minimum 8 px), color, letter spacing, line height and opacity. A highlight background behind the text is optional.
+- **Shape overlay:** Rectangle or Circle with fill, opacity and an optional stroke (no stroke, inside or outside the shape). Stroke weight, stroke opacity and corner radius each go from 0 to 100, and a rectangle can have a different radius per corner.
+- **Image overlay:** choose an image from your Assets library, or use **Replace Image** to swap it. It has its own adjustments (exposure, contrast, saturation, highlights, shadows, temperature, tint), appearance, stroke and crop (free hand or ratios such as 1:1, 4:3, 16:9, 9:16).
+- Each overlay has **Position** and **Transformations** (resize with fit, fill or stretch; rotate and flip; scale). Drag overlays on the canvas to place or resize them, or edit values in the panel.
+- Stacking order: drag an overlay in the list, or right-click it on the canvas for **Bring Forward**, **Send Backward**, **Duplicate** or **Delete**.
+- **Delete All** removes every overlay after a confirmation ("Delete All Overlays").
+- Invalid values (for example opacity outside 0 to 100) show an inline message and block the save until fixed.
+- Not available: a Polygon shape, other file types, and any documented limit on the number of overlays.
 
 ### Trash and restore
 
